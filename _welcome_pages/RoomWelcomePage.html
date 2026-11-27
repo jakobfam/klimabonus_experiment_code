@@ -74,6 +74,22 @@
             text-decoration: none;
         }
         .btn:hover { background: var(--gu-blue-dark); }
+        .entry { display: none; max-width: 360px; width: 100%; }
+        .entry-visible { display: block; }
+        .entry h1 { font-size: 20px; color: var(--gu-blue); margin: 0 0 8px; }
+        .entry p { color: #5a6573; font-size: 15px; margin: 0 0 18px; line-height: 1.45; }
+        .entry input {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 20px;
+            letter-spacing: 3px;
+            text-align: center;
+            text-transform: uppercase;
+            border: 1px solid #b8c2cf;
+            border-radius: 8px;
+            margin-bottom: 14px;
+        }
+        .entry input:focus { outline: 2px solid var(--gu-blue); border-color: var(--gu-blue); }
         .err {
             display: none;
             color: #b00020;
@@ -90,8 +106,20 @@
                  alt="Goethe-Universität Frankfurt am Main">
         </div>
 
-        <div class="loader" aria-hidden="true"></div>
-        <p class="splash-text">Informationsportal Klimabonus wird geladen …</p>
+        <div class="loader" id="loader" aria-hidden="true"></div>
+        <p class="splash-text" id="loading-text">Informationsportal Klimabonus wird geladen …</p>
+
+        <!-- Eingabe des Zugangsschlüssels: nur sichtbar, wenn die URL keinen participant_label enthält
+             (z. B. Aufruf der Adresse aus dem Brief). -->
+        <form class="entry" id="entry-form" autocomplete="off">
+            <h1>Klimabonus Frankfurt</h1>
+            <p>Bitte geben Sie den Zugangsschlüssel aus Ihrem Anschreiben ein.</p>
+            <label for="key" style="position:absolute;left:-9999px;">Zugangsschlüssel</label>
+            <input type="text" id="key" name="key" maxlength="20" placeholder="z. B. AB12CD"
+                   autocapitalize="characters" spellcheck="false">
+            <button type="submit" class="btn">Weiter</button>
+            <p id="entry-err" class="err">Bitte geben Sie Ihren Zugangsschlüssel ein.</p>
+        </form>
 
         <noscript>
             <p class="splash-text" style="margin-top:24px;">
@@ -112,6 +140,30 @@
         // If we already came back with welcome_page_ok=1, do nothing — oTree
         // will forward to the experiment via WebSocket.
         if (urlParams.get('welcome_page_ok') === '1') return;
+
+        // Ohne participant_label in der URL: Eingabefeld für den Zugangsschlüssel statt Weiterleitung.
+        if (!(urlParams.get('participant_label') || '').trim()) {
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('loading-text').style.display = 'none';
+            const form = document.getElementById('entry-form');
+            const input = document.getElementById('key');
+            const err = document.getElementById('entry-err');
+            form.classList.add('entry-visible');
+            input.focus();
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                let key = input.value.replace(/\s+/g, '');
+                // Schlüssel aus dem Anschreiben: Großbuchstaben und Ziffern, ohne I, O und 0.
+                // Testcodes werden als Test1, Test2, ... geschrieben.
+                if (/^test\d+$/i.test(key)) key = 'Test' + key.slice(4);
+                else key = key.toUpperCase().replace(/I/g, '1');
+                if (!key) { err.style.display = 'block'; return; }
+                urlParams.set('participant_label', key);
+                urlParams.set('welcome_page_ok', '1');
+                window.location.href = window.location.pathname + '?' + urlParams.toString();
+            });
+            return;
+        }
 
         function proceed() {
             urlParams.set('welcome_page_ok', '1');

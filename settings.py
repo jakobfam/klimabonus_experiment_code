@@ -68,6 +68,14 @@ ROOMS = [
         # checked against assignment.csv inside the app (InvalidLink page
         # for unknown labels).
     ),
+    dict(
+        # Room for the postal letters: same app and assignment file, own
+        # session, so letter visits are stored separately from mail visits.
+        # URL: /room/klimabonus_brief (key entry form if no label in the URL).
+        name='klimabonus_brief',
+        display_name='Klimabonus Briefversand',
+        welcome_page='_welcome_pages/RoomWelcomePage.html',
+    ),
 ]
 
 
